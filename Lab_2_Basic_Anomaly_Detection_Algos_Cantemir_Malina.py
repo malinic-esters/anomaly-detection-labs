@@ -5,10 +5,8 @@
 # 
 # #### Malina-Elena Cantemir
 
-# In[ ]:
+# In[117]:
 
-
-# load pml_312 (Python 3.12.3)
 
 import sklearn
 import pyod
@@ -31,176 +29,346 @@ import numpy as np
 # 
 # Repeat the exercise for the 2D case $y = ax_1+bx_2+c+ϵ$.
 
-# In[63]:
+# In[118]:
 
+
+# most of the exercise done with help from gemini for plotting bcz matplotlib is evil
 
 # 1D Case: y = a*x1 + b + eps
 
-a = 2.0
-b = 3.5
+import random
 
-mu = [1.0, 2.0]
-variance = [0.5,3.0]
-# eps = np.random.normal(mu[0], variance[0], size = 100)
-
-x_reg = np.random.normal(0,1,size=100)
-y_reg = a*x1 + b + np.random.normal(mu[0], variance[0], size = 100)
-
-x_hi = np.random.normal(7,1,size=10)
-y_hi= a*x_hi + b + np.random.normal(mu[0], variance[0], size = 10)
-
-x_hy = np.random.normal(0, 1, size=10)
-y_hy = a * x_hy + b + np.random.normal(mu[0] + 9, variance[0], size=10)
-
-x_hxy = np.random.normal(-3, 1, size = 10)
-y_hxy = a * x_hxy + b + np.random.normal(mu[0] - 9, variance[0], size = 10)
-
-plt.scatter(x_reg, y_reg)
-plt.scatter(x_hi,y_hi, c = "red")
-plt.scatter(x_hy,y_hy, c = "turquoise")
-plt.scatter(x_hxy,y_hxy, c = "goldenrod")
-plt.xlabel("$x_1$")
-plt.ylabel("y = 2 * x_1 + 3.5 + ϵ ∼ N($µ,σ^2$)")
-plt.title("$µ = 0.0, σ^2 = 0.4$")
-plt.show()
-
-
-# In[ ]:
-
-
-# x_all = np.concatenate([x_reg, x_hi_x, x_hi_y, x_hi_xy])
-# y_all = np.concatenate([y_reg, y_hi_x, y_hi_y, y_hi_xy])
-
-# X_mat = np.column_stack([np.ones_like(x_all), x_all])
-# def compute_leverage(X):
-#     H = X @ np.linalg.inv(X.T @ X) @ X.T
-#     return np.diag(H)
-# h = compute_leverage(X_mat)
-# top_idx = np.argsort(h)[-5:]
-
-
-# In[ ]:
-
+random.seed(10) 
 
 variance = [0.2, 0.5, 1.5, 3.0]
 mu = [0.0, 1.0, 4.0]
 
-a = 2.0
-b = 3.5
+a = 3.0
+b = 5.5
+
+# -----------------------------------------------------------------------------------------------------
 
 fig, axes = plt.subplots(1, len(variance), figsize=(16,4))
 
 for c, sigma in enumerate(variance):
     mean = mu[0]
 
-    x_reg = np.random.normal(0, 1, size=100)
-    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = 100)
+    x_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = (100,1))
 
-    x_hi_x = np.random.normal(7, 1, size=10)
-    y_hi_x= a*x_hi_x + b + np.random.normal(mean, sigma, size = 10)
+    x_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x_hi_x + b + np.random.normal(mean, sigma, size = (10,1))
 
-    x_hi_y = np.random.normal(0, 1, size=10)
-    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=10)
+    x_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=(10,1))
 
-    x_hi_xy = np.random.normal(-3, 1, size = 10)
-    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size = 10)
+    x_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size=(10,1))
 
-    # x_all = np.concatenate([x_reg, x_hi_x, x_hi_y, x_hi_xy])
-    # y_all = np.concatenate([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+    x_all = np.vstack([x_reg, x_hi_x, x_hi_y, x_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+    X_mat = np.hstack([np.ones_like(x_all), x_all])
 
-    # X_mat = np.column_stack([np.ones_like(x_all), x_all])
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
 
-    # h = compute_leverage(X_mat)
-    # top_idx = np.argsort(h)[-5:]
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
 
-    axes[c].scatter(x_reg, y_reg)
-    axes[c].scatter(x_hi_x, y_hi_x,c = "red")
-    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise")
-    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod")
+    axes[c].scatter(x_reg, y_reg, label = "regular point")
+    axes[c].scatter(x_hi_x, y_hi_x,c = "red", label = "high X var")
+    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise",label = "high Y var")
+    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod",label = "high X & Y var")
+
+    axes[c].plot(np.arange(-7, 12, 1), a * np.arange(-7, 12, 1) + b + mean, 'k-', alpha=0.6, label='E[y|x]')
+    axes[c].plot(np.arange(-7, 12, 1), lsq_coeff[0] + lsq_coeff[1] * np.arange(-7, 12, 1), 'r--', alpha=0.7, label='least squares')
+
+    axes[c].scatter(x_all[top_lev], y_all[top_lev], s=150, marker="*", c = "gray", alpha = 0.8, label='leverage point')
+
+    axes[c].set_ylim(-17,27)
+    axes[c].set_xlim(-7,11)
     axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}')
-    # axes[c].scatter(x_all[top_idx], y_all[top_idx], s=180,facecolors='none', edgecolors='red', linewidths=2, label='Top 5 Leverage')
 
-    # x_grid = np.linspace(x_all.min() - 1, x_all.max() + 1, 100)
-    # axes[c].plot(x_grid, a * x_grid + b + mean, 'k--', alpha=0.6, label='True E[y|x]')
-    # beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
-    # axes[c].plot(x_grid, beta_hat[0] + beta_hat[1] * x_grid, 'r-', alpha=0.7, label='OLS Fit')
-
+plt.legend(loc = "lower right", fontsize=8)      
 plt.show() # indent OUT of the function so it doesn't close the active figure after the first iteration
+
+
+# -----------------------------------------------------------------------------------------------------
+
 
 fig, axes = plt.subplots(1, len(variance), figsize=(16,4))
 for c, sigma in enumerate(variance):
     mean = mu[1]
 
-    x_reg = np.random.normal(0, 1, size=100)
-    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = 100)
+    x_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = (100,1))
 
-    x_hi_x = np.random.normal(7, 1, size=10)
-    y_hi_x= a*x_hi_x + b + np.random.normal(mean, sigma, size = 10)
+    x_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x_hi_x + b + np.random.normal(mean, sigma, size = (10,1))
 
-    x_hi_y = np.random.normal(0, 1, size=10)
-    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=10)
+    x_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=(10,1))
 
-    x_hi_xy = np.random.normal(-3, 1, size = 10)
-    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size = 10)
+    x_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size=(10,1))
 
-    # x_all = np.concatenate([x_reg, x_hi_x, x_hi_y, x_hi_xy])
-    # y_all = np.concatenate([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+    x_all = np.vstack([x_reg, x_hi_x, x_hi_y, x_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
 
-    # X_mat = np.column_stack([np.ones_like(x_all), x_all])
+    X_mat = np.hstack([np.ones_like(x_all), x_all])
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
 
-    # h = compute_leverage(X_mat)
-    # top_idx = np.argsort(h)[-5:]
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
 
-    axes[c].scatter(x_reg, y_reg)
-    axes[c].scatter(x_hi_x, y_hi_x,c = "red")
-    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise")
-    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod")
+    axes[c].scatter(x_reg, y_reg, label = "regular point")
+    axes[c].scatter(x_hi_x, y_hi_x,c = "red", label = "high X var")
+    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise",label = "high Y var")
+    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod",label = "high X & Y var")
+
+
+    axes[c].plot(np.arange(-7, 12, 1), a * np.arange(-7, 12, 1) + b + mean, 'k-', alpha=0.6, label='E[y|x]')
+    axes[c].plot(np.arange(-7, 12, 1), lsq_coeff[0] + lsq_coeff[1] * np.arange(-7, 12, 1), 'r--', alpha=0.7, label='least squares')
+
+    axes[c].scatter(x_all[top_lev], y_all[top_lev], s=150, marker="*", c = "gray", alpha = 0.8, label='leverage point')
+
+    axes[c].set_ylim(-17,27)
+    axes[c].set_xlim(-7,11)
     axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}')
-    # axes[c].scatter(x_all[top_idx], y_all[top_idx], s=180,facecolors='none', edgecolors='red', linewidths=2, label='Top 5 Leverage')
 
-    # x_grid = np.linspace(x_all.min() - 1, x_all.max() + 1, 100)
-    # axes[c].plot(x_grid, a * x_grid + b + mean, 'k--', alpha=0.6, label='True E[y|x]')
-    # beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
-    # axes[c].plot(x_grid, beta_hat[0] + beta_hat[1] * x_grid, 'r-', alpha=0.7, label='OLS Fit')
-
+plt.legend(loc = "lower right", fontsize=8)      
 plt.show() 
+
+# -----------------------------------------------------------------------------------------------------
 
 fig, axes = plt.subplots(1, len(variance), figsize=(16,4))
 for c, sigma in enumerate(variance):
     mean = mu[2]
 
-    x_reg = np.random.normal(0, 1, size=100)
-    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = 100)
+    x_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x_reg + b + np.random.normal(mean, sigma, size = (100,1))
 
-    x_hi_x = np.random.normal(7, 1, size=10)
-    y_hi_x= a*x_hi_x + b + np.random.normal(mean, sigma, size = 10)
+    x_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x_hi_x + b + np.random.normal(mean, sigma, size = (10,1))
 
-    x_hi_y = np.random.normal(0, 1, size=10)
-    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=10)
+    x_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x_hi_y + b + np.random.normal(mean + 9, sigma, size=(10,1))
 
-    x_hi_xy = np.random.normal(-3, 1, size = 10)
-    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size = 10)
+    x_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x_hi_xy + b + np.random.normal(mean - 9, sigma, size=(10,1))
 
-    # x_all = np.concatenate([x_reg, x_hi_x, x_hi_y, x_hi_xy])
-    # y_all = np.concatenate([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+    x_all = np.vstack([x_reg, x_hi_x, x_hi_y, x_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+    X_mat = np.hstack([np.ones_like(x_all), x_all])
 
-    # X_mat = np.column_stack([np.ones_like(x_all), x_all])
 
-    # h = compute_leverage(X_mat)
-    # top_idx = np.argsort(h)[-5:]
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
 
-    axes[c].scatter(x_reg, y_reg)
-    axes[c].scatter(x_hi_x, y_hi_x,c = "red")
-    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise")
-    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod")
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
+
+    axes[c].scatter(x_reg, y_reg, label = "regular point")
+    axes[c].scatter(x_hi_x, y_hi_x,c = "red", label = "high X var")
+    axes[c].scatter(x_hi_y, y_hi_y,c = "turquoise",label = "high Y var")
+    axes[c].scatter(x_hi_xy, y_hi_xy,c = "goldenrod",label = "high X & Y var")
+
+
+    axes[c].plot(np.arange(-7, 12, 1), a * np.arange(-7, 12, 1) + b + mean, 'k-', alpha=0.6, label='E[y|x]')
+    axes[c].plot(np.arange(-7, 12, 1), lsq_coeff[0] + lsq_coeff[1] * np.arange(-7, 12, 1), 'r--', alpha=0.7, label='least squares')
+
+    axes[c].scatter(x_all[top_lev], y_all[top_lev], s=150, marker="*", c = "gray", alpha = 0.8, label='leverage points')
+
+    axes[c].set_ylim(-17,27)
+    axes[c].set_xlim(-7,11)
     axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}')
-    # axes[c].scatter(x_all[top_idx], y_all[top_idx], s=180,facecolors='none', edgecolors='red', linewidths=2, label='Top 5 Leverage')
 
-    # x_grid = np.linspace(x_all.min() - 1, x_all.max() + 1, 100)
-    # axes[c].plot(x_grid, a * x_grid + b + mean, 'k--', alpha=0.6, label='True E[y|x]')
-    # beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
-    # axes[c].plot(x_grid, beta_hat[0] + beta_hat[1] * x_grid, 'r-', alpha=0.7, label='OLS Fit')
+plt.legend(loc = "lower right", fontsize=8)   
+plt.show() 
 
+
+# In[119]:
+
+
+# 12D Case: y = a*x1 + b*x2 + c + eps
+
+random.seed(10) 
+
+a = 3.0
+b = 5.5
+c = 4
+
+mu = [0.0, 1.0, 4.0]
+variance = [0.2, 0.5, 1.5, 3.0]
+
+fig, axes = plt.subplots(1, len(variance), figsize=(16,4),constrained_layout=True)
+
+for c, sigma in enumerate(variance):
+    mean = mu[0]
+
+    x1_reg = np.random.normal(0, 1, size=(100,1))
+    x2_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x1_reg + b*x2_reg + c + np.random.normal(mean, sigma, size = (100,1))
+
+    x1_hi_x = np.random.normal(7, 1, size=(10,1))
+    x2_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x1_hi_x + b*x2_hi_x  + c + np.random.normal(mean, sigma, size = (10,1))
+
+    x1_hi_y = np.random.normal(0, 1, size=(10,1))
+    x2_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x1_hi_y + b*x2_hi_y + c + np.random.normal(mean + 9, sigma, size=(10,1))
+
+    x1_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    x2_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x1_hi_xy + b*x2_hi_xy + c + np.random.normal(mean - 9, sigma, size=(10,1))
+
+    x1_all = np.vstack([x1_reg, x1_hi_x, x1_hi_y, x1_hi_xy])
+    x2_all = np.vstack([x2_reg, x2_hi_x, x2_hi_y, x2_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+
+    X_mat = np.hstack([np.ones_like(x1_all), x1_all, x2_all])
+
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
+
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
+
+
+    axes[c] = fig.add_subplot(1, 4, c+1, projection='3d')
+
+    axes[c].scatter(x1_reg, x2_reg, y_reg, label = "regular")
+    axes[c].scatter(x1_hi_x, x2_hi_x, y_hi_x, c = "red", label = "high X var")
+    axes[c].scatter(x1_hi_y, x2_hi_y, y_hi_y, c = "turquoise", label = "high Y var")
+    axes[c].scatter(x1_hi_xy,x2_hi_xy, y_hi_xy, c = "goldenrod", label = "high X & Y var")
+
+    axes[c].scatter(x1_all[top_lev],x2_all[top_lev], y_all[top_lev], s=150, marker="*", c = "orange", alpha = 1, label='leverage point')
+
+
+    g1, g2 = np.meshgrid(np.linspace(x1_all.min(), x1_all.max(), 10),
+                             np.linspace(x2_all.min(), x2_all.max(), 10))
+    beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
+    g_y = beta_hat[0] + beta_hat[1] * g1 + beta_hat[2] * g2
+    axes[c].plot_surface(g1, g2, g_y, alpha=0.25, color='grey')
+
+    axes[c].set_xlim(-7,7)
+    axes[c].set_ylim(-10,27)
+    axes[c].set_zlim(-50,60)
+    axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}',size=12)
+
+plt.legend(fontsize=8, loc = "lower right")    
+plt.show() 
+
+fig, axes = plt.subplots(1, len(variance), figsize=(16,4),constrained_layout=True)
+
+for c, sigma in enumerate(variance):
+    mean = mu[1]
+
+    x1_reg = np.random.normal(0, 1, size=(100,1))
+    x2_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x1_reg + b*x2_reg + c + np.random.normal(mean, sigma, size = (100,1))
+
+    x1_hi_x = np.random.normal(7, 1, size=(10,1))
+    x2_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x1_hi_x + b*x2_hi_x  + c + np.random.normal(mean, sigma, size = (10,1))
+
+    x1_hi_y = np.random.normal(0, 1, size=(10,1))
+    x2_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x1_hi_y + b*x2_hi_y + c + np.random.normal(mean + 9, sigma, size=(10,1))
+
+    x1_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    x2_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x1_hi_xy + b*x2_hi_xy + c + np.random.normal(mean - 9, sigma, size=(10,1))
+
+    x1_all = np.vstack([x1_reg, x1_hi_x, x1_hi_y, x1_hi_xy])
+    x2_all = np.vstack([x2_reg, x2_hi_x, x2_hi_y, x2_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+
+    X_mat = np.hstack([np.ones_like(x1_all), x1_all, x2_all])
+
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
+
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
+
+
+    axes[c] = fig.add_subplot(1, 4, c+1, projection='3d')
+
+    axes[c].scatter(x1_reg, x2_reg, y_reg, label = "regular")
+    axes[c].scatter(x1_hi_x, x2_hi_x, y_hi_x, c = "red", label = "high X var")
+    axes[c].scatter(x1_hi_y, x2_hi_y, y_hi_y, c = "turquoise", label = "high Y var")
+    axes[c].scatter(x1_hi_xy,x2_hi_xy, y_hi_xy, c = "goldenrod", label = "high X & Y var")
+
+    axes[c].scatter(x1_all[top_lev],x2_all[top_lev], y_all[top_lev], s=150, marker="*", c = "orange", alpha = 1, label='leverage point')
+
+
+    g1, g2 = np.meshgrid(np.linspace(x1_all.min(), x1_all.max(), 10),
+                             np.linspace(x2_all.min(), x2_all.max(), 10))
+    beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
+    g_y = beta_hat[0] + beta_hat[1] * g1 + beta_hat[2] * g2
+    axes[c].plot_surface(g1, g2, g_y, alpha=0.25, color='grey')
+
+    axes[c].set_xlim(-7,7)
+    axes[c].set_ylim(-10,27)
+    axes[c].set_zlim(-50,60)
+    axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}',size=12)
+
+plt.legend(fontsize=8, loc = "lower right")    
+plt.show() 
+
+
+fig, axes = plt.subplots(1, len(variance), figsize=(16,4),constrained_layout=True)
+
+for c, sigma in enumerate(variance):
+    mean = mu[2]
+
+    x1_reg = np.random.normal(0, 1, size=(100,1))
+    x2_reg = np.random.normal(0, 1, size=(100,1))
+    y_reg = a*x1_reg + b*x2_reg + c + np.random.normal(mean, sigma, size = (100,1))
+
+    x1_hi_x = np.random.normal(7, 1, size=(10,1))
+    x2_hi_x = np.random.normal(7, 1, size=(10,1))
+    y_hi_x = a*x1_hi_x + b*x2_hi_x  + c + np.random.normal(mean, sigma, size = (10,1))
+
+    x1_hi_y = np.random.normal(0, 1, size=(10,1))
+    x2_hi_y = np.random.normal(0, 1, size=(10,1))
+    y_hi_y = a * x1_hi_y + b*x2_hi_y + c + np.random.normal(mean + 9, sigma, size=(10,1))
+
+    x1_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    x2_hi_xy = np.random.normal(-3, 1, size=(10,1))
+    y_hi_xy = a * x1_hi_xy + b*x2_hi_xy + c + np.random.normal(mean - 9, sigma, size=(10,1))
+
+    x1_all = np.vstack([x1_reg, x1_hi_x, x1_hi_y, x1_hi_xy])
+    x2_all = np.vstack([x2_reg, x2_hi_x, x2_hi_y, x2_hi_xy])
+    y_all = np.vstack([y_reg, y_hi_x, y_hi_y, y_hi_xy])
+
+    X_mat = np.hstack([np.ones_like(x1_all), x1_all, x2_all])
+
+    lsq_coeff = np.linalg.lstsq(X_mat, y_all)[0]
+
+    leverage = np.diag((X_mat.dot(np.linalg.inv((X_mat.T).dot(X_mat)))).dot(X_mat.T))
+    top_lev = np.argsort(leverage)[-5:]
+
+
+    axes[c] = fig.add_subplot(1, 4, c+1, projection='3d')
+
+    axes[c].scatter(x1_reg, x2_reg, y_reg, label = "regular")
+    axes[c].scatter(x1_hi_x, x2_hi_x, y_hi_x, c = "red", label = "high X var")
+    axes[c].scatter(x1_hi_y, x2_hi_y, y_hi_y, c = "turquoise", label = "high Y var")
+    axes[c].scatter(x1_hi_xy,x2_hi_xy, y_hi_xy, c = "goldenrod", label = "high X & Y var")
+
+    axes[c].scatter(x1_all[top_lev],x2_all[top_lev], y_all[top_lev], s=150, marker="*", c = "orange", alpha = 1, label='leverage point')
+
+
+    g1, g2 = np.meshgrid(np.linspace(x1_all.min(), x1_all.max(), 10),
+                             np.linspace(x2_all.min(), x2_all.max(), 10))
+    beta_hat = np.linalg.lstsq(X_mat, y_all, rcond=None)[0]
+    g_y = beta_hat[0] + beta_hat[1] * g1 + beta_hat[2] * g2
+    axes[c].plot_surface(g1, g2, g_y, alpha=0.25, color='grey')
+
+    axes[c].set_xlim(-7,7)
+    axes[c].set_ylim(-10,27)
+    axes[c].set_zlim(-50,60)
+    axes[c].set_title(f'$µ = {mean}, σ^2$ = {sigma*sigma:.2f}',size=12)
+
+plt.legend(fontsize=8, loc = "lower right")    
 plt.show() 
 
 
@@ -217,7 +385,7 @@ plt.show()
 # 
 # Use different values for the `n_neighbors` parameter and observe how this affects the detection of small clusters of anomalies. Also compute the balanced accuracy for each parameter.
 
-# In[2]:
+# In[120]:
 
 
 X_train, X_test, y_train, y_test = pyod.utils.data.generate_data_clusters(n_train=400, n_test=200, n_clusters=2, n_features=2, contamination=0.1, random_state=10)
@@ -226,7 +394,7 @@ from pyod.utils.utility import standardizer
 X_train_norm, X_test_norm = standardizer(X_train, X_test)
 
 
-# In[3]:
+# In[121]:
 
 
 from pyod.models.knn import KNN 
@@ -272,7 +440,7 @@ print(f'BA, training data: {balanced_accuracy_score(y_train, y_train_pred):.3f}'
 print(f'BA, test data: {balanced_accuracy_score(y_test, y_test_pred):.3f}')
 
 
-# In[4]:
+# In[122]:
 
 
 from pyod.utils.example import visualize
@@ -303,7 +471,7 @@ for k in n_neighbors:
 # 
 # Use 2 subplots to plot (using different colors for inliers and outliers) the 2 clusters and observe how the 2 models behave for different `n_neighbors`.
 
-# In[5]:
+# In[123]:
 
 
 from sklearn.datasets import make_blobs
@@ -313,12 +481,12 @@ X, y = make_blobs(n_samples=[200,100], centers=[(-10,-10),(10,10)], cluster_std 
 X_norm = standardizer(X)
 cmap = ListedColormap(["#e584d0", "#14699a"])
 
-plt.scatter(X_norm[:, 0],X_norm[:, 1], c = y, cmap = cmap)
+plt.scatter(X_norm[:, 0],X_norm[:, 1], c = "darkmagenta")
 plt.title("2 clusters of differing density")
 plt.show()
 
 
-# In[35]:
+# In[124]:
 
 
 from pyod.models.lof import LOF
@@ -367,7 +535,7 @@ for k in n_neighbors:
 # 
 # For each of them find the threshold used for classification (using `numpy.quantile()` with the known contamination rate of the dataset), compute the predictions and print the balanced accuracy (BA).
 
-# In[7]:
+# In[125]:
 
 
 import scipy.io as sio
@@ -386,7 +554,7 @@ values = list(cardio.values())
 data = np.array(np.hstack((values[0],values[1].astype(int))))
 
 
-# In[8]:
+# In[126]:
 
 
 from sklearn.model_selection import train_test_split
@@ -404,7 +572,7 @@ X_test = X_test[:, 0:-1]
 X_train_norm, X_test_norm = standardizer(X_train, X_test)
 
 
-# In[34]:
+# In[127]:
 
 
 neighbors = [30, 40, 50, 60, 70, 80, 90, 100, 110, 200]
@@ -433,7 +601,7 @@ for i in range(n_clf):
 
 
 
-# In[29]:
+# In[128]:
 
 
 train_scores_lof = np.zeros([X_train.shape[0], n_clf])
@@ -454,7 +622,7 @@ for i in range(n_clf):
     test_scores_lof[:, i] = clf_lof.decision_function(X_test_norm)
 
 
-# In[30]:
+# In[129]:
 
 
 # normalizing the scores with standardizer()
@@ -464,7 +632,7 @@ train_scores_knn_norm, test_scores_knn_norm = standardizer(train_scores_knn, tes
 train_scores_lof_norm, test_scores_lof_norm = standardizer(train_scores_lof, test_scores_lof)
 
 
-# In[31]:
+# In[131]:
 
 
 # combine the scores for the models 
@@ -478,7 +646,7 @@ comb_by_average_lof = average(test_scores_lof_norm)
 comb_by_maximization_lof = maximization(test_scores_lof_norm)
 
 
-# In[32]:
+# In[132]:
 
 
 # take np.quantile from the TRAINING combined scores with 0.9 bcz knwon contam rate is 10% = 0.1
@@ -494,7 +662,7 @@ print(f"KNN - Average - threshold: {np.quantile(average(train_scores_knn_norm), 
 print(f"KNN - Maximization - threshold: {np.quantile(maximization(train_scores_knn_norm), q=0.9):.3f} - BA (test): {ba_max_knn:.3f}")
 
 
-# In[33]:
+# In[133]:
 
 
 # and here's LOF, it does worse than KNN
